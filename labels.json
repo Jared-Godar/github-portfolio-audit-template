@@ -1,0 +1,34 @@
+{
+  "labels": [
+    {
+      "name": "type:audit",
+      "color": "0075ca",
+      "description": "Audit work: triaging repositories, collecting evidence"
+    },
+    {
+      "name": "type:governance",
+      "color": "0075ca",
+      "description": "Governance setup: workflows, CI gates, decision logging"
+    },
+    {
+      "name": "type:docs",
+      "color": "0075ca",
+      "description": "Documentation: README, guides, templates"
+    },
+    {
+      "name": "area:triage",
+      "color": "fbca04",
+      "description": "Triage matrix work, repository assessment"
+    },
+    {
+      "name": "area:governance",
+      "color": "fbca04",
+      "description": "Governance and automation setup"
+    },
+    {
+      "name": "area:secret-scanning",
+      "color": "fbca04",
+      "description": "Secret scanning, credential hygiene"
+    }
+  ]
+}

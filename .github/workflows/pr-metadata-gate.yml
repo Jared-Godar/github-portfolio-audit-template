@@ -1,0 +1,85 @@
+name: PR Metadata Gate
+
+# Enforces that every PR to this audit repo meets baseline governance standards:
+# - At least one `type:` label
+# - At least one `area:` label
+# - A milestone assigned
+# - A CHANGELOG entry under ## Unreleased
+#
+# This keeps your audit history clean and ensures every change is properly tracked.
+
+on:
+  pull_request:
+    types: [opened, reopened, labeled, unlabeled, milestoned, demilestoned]
+
+permissions:
+  pull-requests: read
+  checks: write
+  contents: read
+
+jobs:
+  check-metadata:
+    name: Check PR Metadata
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Validate PR metadata
+        run: |
+          set -euo pipefail
+
+          # Get PR labels
+          labels='${{ toJson(github.event.pull_request.labels[*].name) }}'
+
+          # Get PR milestone
+          milestone='${{ github.event.pull_request.milestone.title }}'
+
+          # Check for type: label
+          has_type_label=$(echo "$labels" | jq 'any(startswith("type:"))')
+
+          # Check for area: label
+          has_area_label=$(echo "$labels" | jq 'any(startswith("area:"))')
+
+          # Validation results
+          errors=()
+
+          if [[ "$has_type_label" == "false" ]]; then
+            errors+=("❌ Missing \`type:\` label (e.g., \`type:audit\`, \`type:governance\`, \`type:docs\`)")
+          fi
+
+          if [[ "$has_area_label" == "false" ]]; then
+            errors+=("❌ Missing \`area:\` label (e.g., \`area:triage\`, \`area:governance\`, \`area:secret-scanning\`)")
+          fi
+
+          if [[ -z "$milestone" ]]; then
+            errors+=("❌ No milestone assigned")
+          fi
+
+          # Check CHANGELOG entry
+          if ! git diff origin/${{ github.base_ref }}..HEAD -- CHANGELOG.md | grep -q "^+"; then
+            errors+=("❌ No changes to CHANGELOG.md under \`## Unreleased\`")
+          fi
+
+          # Report results
+          if [[ ${#errors[@]} -gt 0 ]]; then
+            echo "## ❌ PR Metadata Check Failed" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            for error in "${errors[@]}"; do
+              echo "- $error" >> $GITHUB_STEP_SUMMARY
+            done
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "### What to do:" >> $GITHUB_STEP_SUMMARY
+            echo "1. Add labels: Use the \`Labels\` section on the right to add \`type:\` and \`area:\` labels" >> $GITHUB_STEP_SUMMARY
+            echo "2. Assign a milestone: Use the \`Milestone\` section on the right" >> $GITHUB_STEP_SUMMARY
+            echo "3. Update CHANGELOG.md: Add an entry under \`## Unreleased\` describing your change" >> $GITHUB_STEP_SUMMARY
+            exit 1
+          else
+            echo "## ✅ PR Metadata Check Passed" >> $GITHUB_STEP_SUMMARY
+            echo "- ✓ \`type:\` label present" >> $GITHUB_STEP_SUMMARY
+            echo "- ✓ \`area:\` label present" >> $GITHUB_STEP_SUMMARY
+            echo "- ✓ Milestone assigned" >> $GITHUB_STEP_SUMMARY
+            echo "- ✓ CHANGELOG entry present" >> $GITHUB_STEP_SUMMARY
+          fi
